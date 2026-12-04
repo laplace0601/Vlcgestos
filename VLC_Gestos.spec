@@ -1,9 +1,24 @@
 # -*- mode: python ; coding: utf-8 -*-
+import os
+import sys
+from pathlib import Path
 from PyInstaller.utils.hooks import collect_all
+
+# Ensure PyInstaller finds Tcl/Tk when invoked from a Python 3.13.0 virtualenv
+_tcl_root = Path(sys.base_prefix) / 'tcl'
+if _tcl_root.is_dir():
+    for _env_name, _marker in (('TCL_LIBRARY', 'init.tcl'), ('TK_LIBRARY', 'tk.tcl')):
+        if not os.environ.get(_env_name):
+            _match = next(
+                (p for p in sorted(_tcl_root.iterdir()) if p.is_dir() and (p / _marker).is_file()),
+                None,
+            )
+            if _match is not None:
+                os.environ[_env_name] = str(_match)
 
 datas = [('models/gesture_recognizer.task', 'models')]
 binaries = []
-hiddenimports = []
+hiddenimports = ['tkinter', 'tkinter.ttk', 'tkinter.messagebox']
 tmp_ret = collect_all('mediapipe')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 

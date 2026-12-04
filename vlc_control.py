@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import json
+import os
 import sys
 import time
 from dataclasses import asdict, dataclass, field
@@ -494,10 +495,29 @@ class HandGestureTrigger:
 # ---------------------------------------------------------------------------
 # Tkinter Settings & VLC Web Setup Window
 # ---------------------------------------------------------------------------
+def _ensure_tcl_tk_env() -> None:
+    """Ensure TCL_LIBRARY/TK_LIBRARY resolve inside Windows virtualenvs."""
+    if getattr(sys, "frozen", False):
+        return
+    tcl_root = Path(sys.base_prefix) / "tcl"
+    if not tcl_root.is_dir():
+        return
+    for env_name, marker in (("TCL_LIBRARY", "init.tcl"), ("TK_LIBRARY", "tk.tcl")):
+        if os.environ.get(env_name):
+            continue
+        match = next(
+            (p for p in sorted(tcl_root.iterdir()) if p.is_dir() and (p / marker).is_file()),
+            None,
+        )
+        if match is not None:
+            os.environ[env_name] = str(match)
+
+
 def show_error_popup(title: str, message: str) -> None:
     """Display a graphical error dialog (useful for --windowed executables)."""
     print(f"[{title}] {message}")
     try:
+        _ensure_tcl_tk_env()
         import tkinter as tk
         from tkinter import messagebox
 
@@ -512,6 +532,7 @@ def show_error_popup(title: str, message: str) -> None:
 
 def open_config_dialog(cfg: AppConfig, config_path: Path) -> Optional[AppConfig]:
     """Open a modal Tkinter settings + VLC Web setup guide window."""
+    _ensure_tcl_tk_env()
     import tkinter as tk
     from tkinter import ttk
 
